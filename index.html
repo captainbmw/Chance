@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Another Chance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Parisienne&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --midnight-1: #0b0d20;
+    --midnight-2: #191233;
+    --plum: #3a1f47;
+    --rose-gold: #d8a48f;
+    --rose-gold-bright: #e9c3ab;
+    --ivory: #f4ecdf;
+    --ember: #b5495b;
+    --muted: rgba(244,236,223,0.65);
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+
+  html, body{
+    height:100%;
+    overflow-x:hidden;
+    background: radial-gradient(ellipse at 50% 20%, var(--plum) 0%, var(--midnight-2) 45%, var(--midnight-1) 100%);
+    font-family: 'Cormorant Garamond', serif;
+    color: var(--ivory);
+  }
+
+  #scene{
+    position:fixed;
+    inset:0;
+    z-index:0;
+    perspective: 900px;
+    overflow:hidden;
+  }
+
+  #scene canvas{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    display:block;
+  }
+
+  .vignette{
+    position:fixed;
+    inset:0;
+    z-index:1;
+    pointer-events:none;
+    background: radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(6,5,16,0.75) 100%);
+  }
+
+  main{
+    position:relative;
+    z-index:2;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    padding: 8vh 6vw;
+  }
+
+  .eyebrow{
+    font-family:'Parisienne', cursive;
+    font-size: clamp(1.6rem, 3vw, 2.4rem);
+    color: var(--rose-gold-bright);
+    letter-spacing: 0.02em;
+    margin-bottom: 0.5rem;
+    opacity: 0;
+    animation: fadeUp 1.2s ease forwards;
+    animation-delay: 0.2s;
+  }
+
+  h1{
+    font-family:'Playfair Display', serif;
+    font-weight: 700;
+    font-style: italic;
+    font-size: clamp(2rem, 5.2vw, 4rem);
+    line-height: 1.15;
+    max-width: 16ch;
+    text-shadow: 0 6px 40px rgba(216,164,143,0.25);
+    opacity: 0;
+    animation: fadeUp 1.2s ease forwards;
+    animation-delay: 0.55s;
+  }
+
+  .apology{
+    max-width: 620px;
+    margin-top: 2rem;
+    font-size: clamp(1.05rem, 1.6vw, 1.35rem);
+    line-height: 1.7;
+    color: var(--muted);
+    opacity: 0;
+    animation: fadeUp 1.2s ease forwards;
+    animation-delay: 0.9s;
+  }
+
+  .apology strong{
+    color: var(--rose-gold-bright);
+    font-weight: 600;
+  }
+
+  .signature{
+    font-family:'Parisienne', cursive;
+    font-size: 1.4rem;
+    color: var(--rose-gold);
+    margin-top: 1.1rem;
+    opacity: 0;
+    animation: fadeUp 1.2s ease forwards;
+    animation-delay: 1.15s;
+  }
+
+  .buttons{
+    position: relative;
+    margin-top: 3.5rem;
+    display:flex;
+    gap: 1.5rem;
+    align-items:center;
+    justify-content:center;
+    flex-wrap: wrap;
+    min-height: 140px;
+    width: 100%;
+    max-width: 520px;
+    opacity: 0;
+    animation: fadeUp 1.2s ease forwards;
+    animation-delay: 1.4s;
+  }
+
+  button{
+    font-family:'Cormorant Garamond', serif;
+    font-size: 1.25rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.95rem 2.6rem;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  #yes-btn{
+    background: linear-gradient(135deg, var(--rose-gold-bright), var(--ember));
+    color: #241016;
+    font-weight: 600;
+    box-shadow: 0 10px 30px rgba(181,73,91,0.35);
+  }
+
+  #yes-btn:hover{
+    transform: translateY(-3px) scale(1.04);
+    box-shadow: 0 14px 38px rgba(181,73,91,0.5);
+  }
+
+  #no-btn{
+    position: relative;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid rgba(244,236,223,0.3);
+  }
+
+  #no-btn.escaping{
+    position: fixed;
+    z-index: 5;
+    transition: top 0.25s ease, left 0.25s ease;
+  }
+
+  .emoji-pop{
+    position: fixed;
+    z-index: 6;
+    font-size: 2rem;
+    pointer-events: none;
+    animation: popFade 0.9s ease forwards;
+  }
+
+  @keyframes popFade{
+    0%{ transform: translateY(0) scale(0.4) rotate(0deg); opacity:0; }
+    25%{ transform: translateY(-10px) scale(1.15) rotate(-8deg); opacity:1; }
+    100%{ transform: translateY(-60px) scale(0.9) rotate(8deg); opacity:0; }
+  }
+
+  .hint{
+    margin-top: 1.6rem;
+    font-size: 0.95rem;
+    color: rgba(244,236,223,0.4);
+    font-style: italic;
+    opacity: 0;
+    animation: fadeUp 1.2s ease forwards;
+    animation-delay: 1.65s;
+    min-height: 1.4em;
+  }
+
+  @keyframes fadeUp{
+    from{ opacity:0; transform: translateY(18px); }
+    to{ opacity:1; transform: translateY(0); }
+  }
+
+  /* Overlay shown after Yes */
+  .overlay{
+    position: fixed;
+    inset:0;
+    z-index: 10;
+    background: radial-gradient(ellipse at 50% 30%, var(--plum) 0%, var(--midnight-1) 80%);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    padding: 6vh 6vw;
+    opacity:0;
+    pointer-events:none;
+    transition: opacity 0.6s ease;
+  }
+
+  .overlay.show{
+    opacity:1;
+    pointer-events:all;
+  }
+
+  .overlay h2{
+    font-family:'Playfair Display', serif;
+    font-style: italic;
+    font-size: clamp(1.8rem, 4vw, 3rem);
+    max-width: 14ch;
+    margin-bottom: 1rem;
+  }
+
+  .overlay p{
+    max-width: 520px;
+    color: var(--muted);
+    font-size: 1.2rem;
+    line-height: 1.7;
+    margin-bottom: 2rem;
+  }
+
+  .overlay a.whatsapp-btn{
+    display:inline-block;
+    text-decoration:none;
+    background: linear-gradient(135deg, var(--rose-gold-bright), var(--ember));
+    color: #241016;
+    font-weight: 600;
+    padding: 0.95rem 2.6rem;
+    border-radius: 999px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-size: 1.1rem;
+    box-shadow: 0 10px 30px rgba(181,73,91,0.35);
+    transition: transform 0.25s ease;
+  }
+
+  .overlay a.whatsapp-btn:hover{
+    transform: translateY(-3px) scale(1.04);
+  }
+
+  .hearts-burst{
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+    overflow:hidden;
+  }
+
+  @media (max-width: 480px){
+    button{ padding: 0.85rem 1.8rem; font-size: 1.05rem; }
+    .buttons{ min-height: 170px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="scene"><canvas id="bg-canvas"></canvas></div>
+<div class="vignette"></div>
+
+<main>
+  <div class="eyebrow">to the one who still holds my heart</div>
+  <h1>Will you give me another chance?</h1>
+
+  <p class="apology">
+    I know I hurt you, and I don't say that lightly. <strong>I'm sorry</strong> —
+    for the moments I let you down, for the words I should have chosen better,
+    and for not showing up the way you deserved. You didn't deserve that pain.
+    Every day since has taught me exactly what I stand to lose, and exactly how
+    much I want to become someone worthy of your trust again.
+  </p>
+  <div class="signature">— with all my love, always</div>
+
+  <div class="buttons">
+    <button id="yes-btn">Yes</button>
+    <button id="no-btn">No</button>
+  </div>
+
+  <div class="hint" id="hint"></div>
+</main>
+
+<div class="overlay" id="overlay">
+  <div class="hearts-burst" id="hearts-burst"></div>
+  <h2>Thank you for choosing us.</h2>
+  <p>
+    You just made me the happiest I've been in a long time. I promise to earn
+    this every single day. Tap below to send me the news yourself —
+    I'll be waiting.
+  </p>
+  <a class="whatsapp-btn" id="whatsapp-link" href="#" target="_blank" rel="noopener">Send him the news</a>
+</div>
+
+<script>
+(function(){
+  // ---------- 3D-ish ambient background (floating particles with depth/parallax) ----------
+  const canvas = document.getElementById('bg-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H;
+  function resize(){
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const PARTICLE_COUNT = 90;
+  const particles = [];
+
+  function rand(min, max){ return Math.random() * (max - min) + min; }
+
+  function makeParticle(){
+    const depth = rand(0.2, 1); // 0 = far, 1 = close
+    return {
+      x: rand(0, W),
+      y: rand(0, H),
+      z: depth,
+      baseR: rand(0.6, 2.4),
+      speedY: rand(0.05, 0.35) * depth,
+      driftX: rand(-0.15, 0.15) * depth,
+      twinkle: rand(0, Math.PI * 2),
+      twinkleSpeed: rand(0.01, 0.03),
+      hue: Math.random() < 0.15 ? 'gold' : 'ivory'
+    };
+  }
+
+  for(let i=0;i<PARTICLE_COUNT;i++){ particles.push(makeParticle()); }
+
+  let mouseX = 0, mouseY = 0;
+  window.addEventListener('mousemove', (e)=>{
+    mouseX = (e.clientX / W - 0.5) * 2;
+    mouseY = (e.clientY / H - 0.5) * 2;
+  });
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+
+    // soft nebula glows for depth
+    const g1 = ctx.createRadialGradient(W*0.3, H*0.25, 0, W*0.3, H*0.25, W*0.6);
+    g1.addColorStop(0, 'rgba(216,164,143,0.10)');
+    g1.addColorStop(1, 'rgba(216,164,143,0)');
+    ctx.fillStyle = g1;
+    ctx.fillRect(0,0,W,H);
+
+    const g2 = ctx.createRadialGradient(W*0.75, H*0.7, 0, W*0.75, H*0.7, W*0.5);
+    g2.addColorStop(0, 'rgba(181,73,91,0.12)');
+    g2.addColorStop(1, 'rgba(181,73,91,0)');
+    ctx.fillStyle = g2;
+    ctx.fillRect(0,0,W,H);
+
+    for(const p of particles){
+      p.y -= p.speedY;
+      p.x += p.driftX + mouseX * p.z * 0.4;
+      p.twinkle += p.twinkleSpeed;
+
+      if(p.y < -10){ p.y = H + 10; p.x = rand(0, W); }
+      if(p.x < -10) p.x = W + 10;
+      if(p.x > W + 10) p.x = -10;
+
+      const parallaxX = p.x + mouseX * 20 * p.z;
+      const parallaxY = p.y + mouseY * 20 * p.z;
+
+      const alpha = (0.35 + 0.45 * Math.sin(p.twinkle)) * p.z;
+      const r = p.baseR * (0.6 + p.z);
+
+      ctx.beginPath();
+      ctx.arc(parallaxX, parallaxY, Math.max(r,0.3), 0, Math.PI*2);
+      ctx.fillStyle = p.hue === 'gold'
+        ? `rgba(233,195,171,${alpha})`
+        : `rgba(244,236,223,${alpha * 0.8})`;
+      ctx.shadowBlur = 6 * p.z;
+      ctx.shadowColor = p.hue === 'gold' ? 'rgba(233,195,171,0.8)' : 'rgba(244,236,223,0.6)';
+      ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+
+  // ---------- Yes / No interaction ----------
+  const yesBtn = document.getElementById('yes-btn');
+  const noBtn = document.getElementById('no-btn');
+  const hint = document.getElementById('hint');
+  const overlay = document.getElementById('overlay');
+  const whatsappLink = document.getElementById('whatsapp-link');
+  const heartsBurst = document.getElementById('hearts-burst');
+
+  const hints = [
+    "That button seems a little shy...",
+    "Hmm, it doesn't want to be clicked.",
+    "It really is trying to avoid you.",
+    "Come on, give it a real chance too 💛",
+    "Maybe it already knows your answer."
+  ];
+  let hintIndex = 0;
+  let dodgeCount = 0;
+
+  function popEmoji(x, y){
+    const emojis = ['😠','😡','🥺'];
+    const el = document.createElement('div');
+    el.className = 'emoji-pop';
+    el.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+    el.style.left = (x - 16) + 'px';
+    el.style.top = (y - 16) + 'px';
+    document.body.appendChild(el);
+    setTimeout(()=> el.remove(), 900);
+  }
+
+  function moveNoButton(clientX, clientY){
+    const btnRect = noBtn.getBoundingClientRect();
+    const margin = 20;
+    const maxX = window.innerWidth - btnRect.width - margin;
+    const maxY = window.innerHeight - btnRect.height - margin;
+
+    let newX = rand(margin, Math.max(margin, maxX));
+    let newY = rand(margin, Math.max(margin, maxY));
+
+    // try to keep it away from the pointer for a more "fleeing" feel
+    for(let attempt=0; attempt<5; attempt++){
+      const dist = Math.hypot(newX - clientX, newY - clientY);
+      if(dist > 150) break;
+      newX = rand(margin, Math.max(margin, maxX));
+      newY = rand(margin, Math.max(margin, maxY));
+    }
+
+    if(!noBtn.classList.contains('escaping')){
+      noBtn.classList.add('escaping');
+    }
+    noBtn.style.left = newX + 'px';
+    noBtn.style.top = newY + 'px';
+
+    dodgeCount++;
+    popEmoji(clientX, clientY);
+    hint.textContent = hints[hintIndex % hints.length];
+    hintIndex++;
+  }
+
+  function rand(min, max){ return Math.random() * (max - min) + min; }
+
+  noBtn.addEventListener('mouseenter', (e)=>{
+    moveNoButton(e.clientX, e.clientY);
+  });
+  noBtn.addEventListener('click', (e)=>{
+    e.preventDefault();
+    moveNoButton(e.clientX, e.clientY);
+  });
+  noBtn.addEventListener('touchstart', (e)=>{
+    e.preventDefault();
+    const t = e.touches[0];
+    moveNoButton(t.clientX, t.clientY);
+  }, {passive:false});
+
+  function spawnFloatingHearts(){
+    const count = 24;
+    for(let i=0;i<count;i++){
+      const h = document.createElement('div');
+      h.textContent = '💗';
+      h.style.position = 'absolute';
+      h.style.left = rand(0,100) + '%';
+      h.style.bottom = '-40px';
+      h.style.fontSize = rand(14, 30) + 'px';
+      h.style.opacity = rand(0.4, 0.9);
+      h.style.animation = `floatUp ${rand(4,8)}s ease-in forwards`;
+      h.style.animationDelay = rand(0, 2) + 's';
+      heartsBurst.appendChild(h);
+      setTimeout(()=> h.remove(), 10000);
+    }
+  }
+
+  const styleSheet = document.createElement('style');
+  styleSheet.textContent = `
+    @keyframes floatUp{
+      0%{ transform: translateY(0) rotate(0deg); opacity:0; }
+      10%{ opacity:1; }
+      100%{ transform: translateY(-110vh) rotate(20deg); opacity:0; }
+    }
+  `;
+  document.head.appendChild(styleSheet);
+
+  yesBtn.addEventListener('click', ()=>{
+    const message = "Yes... I'll give you another chance ❤️";
+    whatsappLink.href = "https://wa.me/254796092703?text=" + encodeURIComponent(message);
+    overlay.classList.add('show');
+    spawnFloatingHearts();
+  });
+})();
+</script>
+
+</body>
+</html>
